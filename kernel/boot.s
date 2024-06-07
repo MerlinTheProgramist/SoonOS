@@ -40,8 +40,14 @@ _start:
 
         mov esp, stack_top 
 
+	extern _init
+	call _init
+
 	extern kernel_main
         call kernel_main
+
+	extern _fini
+	call _fini
 
         ; if system is done -> infinite loop
         cli ; clear interrupt enable in flags

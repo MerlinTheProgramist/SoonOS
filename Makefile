@@ -1,27 +1,42 @@
-OS = meros.bin
+OS = kernel/meros.kernel
+CFLAGS=-O2 -Wall -Wextra -fno-exceptions -fno-rtti
+SFLAGS=-felf32
+CC = i686-elf-g++
 
-all: build gen_iso
+all:  build iso
 
-.PHONY: all build iso qemu
+OBJ_DIR=build/objs/
+OBJ=$(OBJ_DIR)mernel.o
+CRTI_OBJ=$(OBJ_DIR)crti.o
+CRTBEGIN_OBJ:=$(shell $(CC) $(CFLAGS) -print-file-name=crtbegin.o)
+CRTEND_OBJ:=$(shell $(CC) $(CFLAGS) -print-file-name=crtend.o)
+CRTN_OBJ=$(OBJ_DIR)crtn.o
+ 
+OBJ_LINK_LIST:=$(CRTI_OBJ) $(CRTBEGIN_OBJ) $(OBJS) $(CRTEND_OBJ) $(CRTN_OBJ)
+INTERNAL_OBJS:=$(CRTI_OBJ) $(OBJS) $(CRTN_OBJ)
 
-boot.o: boot.s
-	@# i686-elf-as boot.s -o boot.o -msyntax=intel -mmnemonic=intel
-	@yasm -felf32 boot.s -o boot.o
+# standard library 
+STD_SRCS = $(wildcard std_lib/src/*.cpp)
+$(OBJ_DIR)std_lib.o: $(STD_SRCS)
+	@$(CC) -ffreestanding $(CFLAGS) -c $(OBJ_DIR)std_lib.o $(STD_SRCS)
 
-mernel.o: kernel.cpp
-	@i686-elf-g++ -c kernel.cpp -o mernel.o -ffreestanding -O2 -Wall -Wextra -fno-exceptions -fno-rtti
+build $(OS):
+	@cd std_lib && $(MAKE) build
+	@cp std_lib/objs/* kernel/objs/
+	@cd kernel && $(MAKE) build
 
-build: linker.ld mernel.o boot.o
-	@i686-elf-g++ -T linker.ld -o $(OS) -ffreestanding -O2 -nostdlib boot.o mernel.o -lgcc
-	@echo "verifing multiboot compatibility:"
-	@grub-file --is-x86-multiboot $(OS) && echo "SUCCESS!" || { echo "FAILURE!"; exit 1;}
+.PHONY: qemu
+qemu: $(OS)
+	@qemu-system-i386 -kernel $(OS)
 
-qemu:
-	qemu-system-i386 -kernel $(OS)
+iso: $(OS)
+	@mkdir -p isodir/boot/grub
+	@cp $(OS) isodir/boot/meros.kernel
+	@cp grub.cfg isodir/boot/grub/grub.cfg
+	@grub-mkrescue -o meros.iso isodir
 
+qemu-iso: iso
+	@qemu-system-i386 -cdrom meros.iso
 
-iso:
-	mkdir -p isodir/boot/grub
-	cp $(OS) isodir/boot/$(OS)
-	cp grub.cfg isodir/boot/grub/grub.cfg
-	grub-mkrescue -o meros.iso isodir
+.PHONY: all build iso qemu qemu-iso
+	
