@@ -1,3 +1,4 @@
+;header crt file 
 section .init
 global _init:function 
 _init:

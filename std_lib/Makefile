@@ -1,15 +1,23 @@
 CC = i686-elf-g++
-CFLAGS=-O2 -Wall -Wextra -fno-exceptions -fno-rtti -ffreestanding
+CFLAGS=-O2 -Wall -Wextra  -ffreestanding -fno-rtti -fno-exceptions
+LFLAGS=$(CFLAGS)
 
-OBJDIR=objs
-SRCDIR=src
+OBJ_DIR=objs
+SRC_DIR=src
 
-SOURCES = $(wildcard $(SRCDIR)/*.cpp) 
-OBJS = $(SOURCES:$(SRCDIR)/%.cpp=$(OBJDIR)/%.o)
+SRC = $(wildcard $(SRC_DIR)/*.cpp wildcard) 
+OBJS = $(SRC:$(SRC_DIR)/%.cpp=$(OBJ_DIR)/%.o)
 
 .PHONY: build
-build: $(OBJS)
+build: libstd.a
 
-$(OBJS): $(OBJDIR)/%.o : $(SRCDIR)/%.cpp
-	@$(CC) $(CFLAGS) -c $< -o $@
+$(OBJS): $(OBJ_DIR)/%.o : $(SRC_DIR)/%.cpp
+	@$(CC) $(LFLAGS) -c $< -o $@
 
+libstd.a: $(OBJS)
+	gcc-ar rcs $@ $?
+
+.PNONY: test
+test: libstd.a
+	$(CC) $(CFLAGS) -o $@ tests/* $^
+	./test

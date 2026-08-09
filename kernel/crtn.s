@@ -1,3 +1,4 @@
+;footer crt file
 section .init
         ; gcc will put contents of crtend.o .init section here
         pop ebp

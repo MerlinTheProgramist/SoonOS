@@ -38,7 +38,7 @@ _start:
 	; itself. It has absolute and complete power over the
 	; machine.
 
-        mov esp, stack_top 
+  mov esp, stack_top 
 
 	extern _init
 	call _init

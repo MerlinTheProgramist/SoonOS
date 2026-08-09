@@ -2,10 +2,11 @@
 #include <stdint.h>
 #include <stddef.h>
 
-static const size_t VGA_WIDTH{80};
-static const size_t VGA_HEIGHT{25};
+constexpr size_t VGA_WIDTH{80};
+constexpr size_t VGA_HEIGHT{25};
+constexpr size_t VGA_ENTRY_SIZE{sizeof(uint16_t)};
 
-enum VgaColor{
+enum VgaColor : uint8_t{
   VGA_COLOR_BLACK = 0,
 	VGA_COLOR_BLUE = 1,
 	VGA_COLOR_GREEN = 2,
@@ -23,6 +24,17 @@ enum VgaColor{
 	VGA_COLOR_LIGHT_BROWN = 14,
 	VGA_COLOR_WHITE = 15,
 };
+
+constexpr inline uint8_t vga_entry_color(VgaColor fg, VgaColor bg){
+  return static_cast<uint8_t>(bg)<<4 | static_cast<uint8_t>(fg);
+}
+
+constexpr inline uint16_t vga_entry(unsigned char uc, uint8_t color){
+  return (uint16_t)color << 8 | (uint16_t) uc;
+}
+
+constexpr uint8_t VGA_DEFAULT_COLOR{vga_entry_color(VGA_COLOR_WHITE, VGA_COLOR_BLACK)};
+constexpr uint16_t VGA_DEFAULT_ENTRY{vga_entry('\0', VGA_DEFAULT_COLOR)}; 
 
 static inline VgaColor ansi_to_vga(uint8_t a){
   switch(a){
@@ -77,13 +89,3 @@ static inline VgaColor ansi_to_vga(uint8_t a){
   }
   return VGA_COLOR_BLACK;
 }
-
-
-static inline uint8_t vga_entry_color(VgaColor fg, VgaColor bg){
-  return bg<<4 | fg;
-}
-
-static inline uint16_t vga_entry(unsigned char uc, uint8_t color){
-  return (uint16_t)color << 8 | (uint16_t) uc;
-}
-
